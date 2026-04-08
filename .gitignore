@@ -41,8 +41,9 @@ coverage/
 src/data/
 /data/
 
-# Docs with secrets
+# Docs not to gh
 docs/qs.fact.ist/
+docs/src-darts/
 
 # Token files
 .tokens.json
