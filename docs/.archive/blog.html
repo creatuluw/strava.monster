@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Margin Notes — A Blog About Design & Code</title>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Lekton:ital,wght@0,400;0,700;1,400&display=swap"
+            rel="stylesheet"
+        />
+        <script src="https://cdn.tailwindcss.com"></script>
+        <style>
+            :root {
+                --bg: #f6f4f0;
+                --bg-elevated: #fdfcfa;
+                --fg: #2b2826;
+                --fg-muted: #7a7570;
+                --accent: #a65d3f;
+                --accent-hover: #8e4d33;
+                --card: rgba(255, 255, 255, 0.7);
+                --card-border: rgba(0, 0, 0, 0.06);
+                --border: rgba(0, 0, 0, 0.08);
+            }
+
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            html {
+                scroll-behavior: smooth;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                html {
+                    scroll-behavior: auto;
+                }
+                *,
+                *::before,
+                *::after {
+                    animation-duration: 0.01ms !important;
+                    animation-iteration-count: 1 !important;
+                    transition-duration: 0.01ms !important;
+                }
+            }
+
+            body {
+                font-family: "Lekton", monospace;
+                background: var(--bg);
+                color: var(--fg);
+                line-height: 1.7;
+                overflow-x: hidden;
+                position: relative;
+            }
+
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6,
+            .font-display {
+                font-family: "Bricolage Grotesque", sans-serif;
+            }
+
+            /* Three.js Canvas */
+            #bg-canvas {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 0;
+                pointer-events: none;
+            }
+
+            /* Rice Paper Texture */
+            .paper-texture {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                z-index: 1;
+                opacity: 0.35;
+                mix-blend-mode: multiply;
+                background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            }
+
+            /* Glass Cards */
+            .glass-panel {
+                background: var(--card);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                border: 1px solid var(--card-border);
+            }
+
+            /* Reading Progress Bar */
+            .progress-bar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 2px;
+                background: var(--accent);
+                z-index: 1002;
+                transform-origin: left;
+                transform: scaleX(0);
+                transition: transform 0.1s ease-out;
+            }
+
+            /* Reveal animations */
+            .reveal {
+                opacity: 0;
+                transform: translateY(30px);
+                transition:
+                    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+
+            .reveal.visible {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            .reveal-delay-1 {
+                transition-delay: 0.1s;
+            }
+            .reveal-delay-2 {
+                transition-delay: 0.2s;
+            }
+            .reveal-delay-3 {
+                transition-delay: 0.3s;
+            }
+            .reveal-delay-4 {
+                transition-delay: 0.4s;
+            }
+
+            /* Article cards */
+            .article-card {
+                background: var(--card);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                border: 1px solid var(--card-border);
+                border-radius: 16px;
+                overflow: hidden;
+                transition:
+                    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                    box-shadow 0.5s ease,
+                    border-color 0.3s ease;
+                cursor: pointer;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+            }
+
+            .article-card:hover {
+                transform: translateY(-6px);
+                border-color: rgba(166, 93, 63, 0.2);
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06);
+            }
+
+            .article-card:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+
+            .article-card .image-wrapper {
+                overflow: hidden;
+                position: relative;
+                background: var(--bg-elevated);
+            }
+
+            .article-card img {
+                transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+                filter: sepia(8%) contrast(98%);
+                opacity: 0.9;
+            }
+
+            .article-card:hover img {
+                transform: scale(1.04);
+                opacity: 1;
+            }
+
+            /* Category tags */
+            .tag {
+                display: inline-block;
+                padding: 6px 14px;
+                background: rgba(0, 0, 0, 0.03);
+                border: 1px solid var(--border);
+                border-radius: 100px;
+                font-size: 11px;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                transition: all 0.3s ease;
+                cursor: pointer;
+                color: var(--fg-muted);
+            }
+
+            .tag:hover,
+            .tag.active {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+            }
+
+            .tag:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+
+            /* Links */
+            .link-underline {
+                position: relative;
+                text-decoration: none;
+            }
+
+            .link-underline::after {
+                content: "";
+                position: absolute;
+                bottom: -2px;
+                left: 0;
+                width: 0;
+                height: 1px;
+                background: var(--accent);
+                transition: width 0.3s ease;
+            }
+
+            .link-underline:hover::after,
+            .link-underline:focus::after {
+                width: 100%;
+            }
+
+            /* Button */
+            .btn-primary {
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+                padding: 14px 28px;
+                background: var(--accent);
+                color: #fff;
+                font-family: "Bricolage Grotesque", sans-serif;
+                font-weight: 600;
+                font-size: 14px;
+                letter-spacing: 0.02em;
+                border: none;
+                border-radius: 100px;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                box-shadow: 0 4px 14px rgba(166, 93, 63, 0.25);
+            }
+
+            .btn-primary:hover {
+                background: var(--accent-hover);
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(166, 93, 63, 0.3);
+            }
+
+            .btn-primary:focus-visible {
+                outline: 2px solid var(--fg);
+                outline-offset: 2px;
+            }
+
+            /* Input */
+            .input-field {
+                width: 100%;
+                padding: 16px 20px;
+                background: rgba(255, 255, 255, 0.8);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                color: var(--fg);
+                font-family: "Lekton", monospace;
+                font-size: 15px;
+                transition:
+                    border-color 0.3s ease,
+                    box-shadow 0.3s ease;
+            }
+
+            .input-field::placeholder {
+                color: var(--fg-muted);
+            }
+
+            .input-field:focus {
+                outline: none;
+                border-color: var(--accent);
+                box-shadow: 0 0 0 4px rgba(166, 93, 63, 0.1);
+            }
+
+            /* Hero featured article */
+            .hero-feature {
+                position: relative;
+                min-height: 80vh;
+                display: flex;
+                align-items: center;
+            }
+
+            /* Navigation */
+            .nav-link {
+                position: relative;
+                padding: 8px 0;
+                font-size: 12px;
+                letter-spacing: 0.15em;
+                text-transform: uppercase;
+                color: var(--fg-muted);
+                transition: color 0.3s ease;
+            }
+
+            .nav-link:hover {
+                color: var(--fg);
+            }
+
+            /* Divider */
+            .divider {
+                height: 1px;
+                background: linear-gradient(
+                    90deg,
+                    transparent,
+                    var(--border),
+                    transparent
+                );
+            }
+
+            /* Content wrapper to sit above canvas */
+            .content-wrapper {
+                position: relative;
+                z-index: 2;
+            }
+
+            /* Custom scrollbar */
+            ::-webkit-scrollbar {
+                width: 8px;
+            }
+
+            ::-webkit-scrollbar-track {
+                background: var(--bg);
+            }
+
+            ::-webkit-scrollbar-thumb {
+                background: rgba(0, 0, 0, 0.15);
+                border-radius: 4px;
+            }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: rgba(0, 0, 0, 0.25);
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Three.js Canvas -->
+        <canvas id="bg-canvas"></canvas>
+
+        <!-- Paper Texture Overlay -->
+        <div class="paper-texture"></div>
+
+        <!-- Reading Progress -->
+        <div class="progress-bar" id="progressBar"></div>
+
+        <!-- Content Wrapper -->
+        <div class="content-wrapper">
+            <!-- Navigation -->
+            <nav
+                class="fixed top-0 left-0 right-0 z-50 glass-panel border-b border-[var(--card-border)]"
+            >
+                <div
+                    class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between"
+                >
+                    <a
+                        href="#"
+                        class="font-display text-xl font-bold tracking-tight text-[var(--fg)]"
+                        >Margin Notes</a
+                    >
+
+                    <div class="hidden md:flex items-center gap-10">
+                        <a href="#articles" class="nav-link link-underline"
+                            >Articles</a
+                        >
+                        <a href="#categories" class="nav-link link-underline"
+                            >Categories</a
+                        >
+                        <a href="#about" class="nav-link link-underline"
+                            >About</a
+                        >
+                        <a href="#newsletter" class="nav-link link-underline"
+                            >Newsletter</a
+                        >
+                    </div>
+
+                    <button
+                        id="mobileMenuBtn"
+                        class="md:hidden p-2 text-[var(--fg)]"
+                        aria-label="Toggle menu"
+                    >
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                        >
+                            <line x1="4" y1="7" x2="20" y2="7"></line>
+                            <line x1="4" y1="12" x2="20" y2="12"></line>
+                            <line x1="4" y1="17" x2="20" y2="17"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Mobile Menu -->
+                <div
+                    id="mobileMenu"
+                    class="hidden md:hidden border-t border-[var(--card-border)]"
+                >
+                    <div class="px-6 py-6 flex flex-col gap-4">
+                        <a href="#articles" class="nav-link">Articles</a>
+                        <a href="#categories" class="nav-link">Categories</a>
+                        <a href="#about" class="nav-link">About</a>
+                        <a href="#newsletter" class="nav-link">Newsletter</a>
+                    </div>
+                </div>
+            </nav>
+
+            <main>
+                <!-- Hero Section -->
+                <section class="hero-feature pt-20">
+                    <div class="w-full max-w-6xl mx-auto px-6 py-20">
+                        <div class="max-w-3xl">
+                            <div
+                                class="inline-flex items-center gap-3 mb-8 reveal"
+                            >
+                                <span
+                                    class="w-12 h-px bg-[var(--accent)]"
+                                ></span>
+                                <span
+                                    class="text-xs font-bold tracking-[0.2em] uppercase text-[var(--accent)]"
+                                    >Featured</span
+                                >
+                            </div>
+
+                            <h1
+                                class="font-display text-4xl md:text-6xl lg:text-7xl font-bold leading-[1.05] mb-8 reveal reveal-delay-1"
+                            >
+                                The Intersection of Code and Creative Expression
+                            </h1>
+
+                            <p
+                                class="text-lg md:text-xl text-[var(--fg-muted)] mb-10 max-w-xl leading-relaxed reveal reveal-delay-2"
+                            >
+                                Exploring how modern development practices are
+                                reshaping the boundaries between technical
+                                implementation and artistic vision.
+                            </p>
+
+                            <div
+                                class="flex items-center gap-6 reveal reveal-delay-3"
+                            >
+                                <button class="btn-primary">
+                                    Read Article
+                                    <svg
+                                        width="16"
+                                        height="16"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <path d="M5 12h14M12 5l7 7-7 7" />
+                                    </svg>
+                                </button>
+                                <span class="text-sm text-[var(--fg-muted)]"
+                                    >12 min read</span
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Categories -->
+                <section id="categories" class="py-16">
+                    <div class="max-w-6xl mx-auto px-6">
+                        <div
+                            class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-2"
+                        >
+                            <h2
+                                class="font-display text-sm font-semibold tracking-[0.2em] uppercase text-[var(--fg-muted)] reveal"
+                            >
+                                Browse by Topic
+                            </h2>
+                            <div
+                                class="flex flex-wrap gap-2 reveal reveal-delay-1"
+                                id="categoryFilters"
+                            >
+                                <button class="tag active" data-category="all">
+                                    All Posts
+                                </button>
+                                <button class="tag" data-category="design">
+                                    Design
+                                </button>
+                                <button class="tag" data-category="code">
+                                    Code
+                                </button>
+                                <button class="tag" data-category="typography">
+                                    Typography
+                                </button>
+                                <button class="tag" data-category="process">
+                                    Process
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="divider max-w-6xl mx-auto"></div>
+
+                <!-- Articles Grid -->
+                <section id="articles" class="py-16">
+                    <div class="max-w-6xl mx-auto px-6">
+                        <div
+                            class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+                            id="articlesGrid"
+                        >
+                            <!-- Articles will be injected here -->
+                        </div>
+
+                        <div class="text-center mt-16 reveal">
+                            <button class="btn-primary" id="loadMoreBtn">
+                                Load More Articles
+                                <svg
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path d="M12 5v14M5 12l7 7 7-7" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- About Section -->
+                <section id="about" class="py-24">
+                    <div class="max-w-6xl mx-auto px-6">
+                        <div class="grid lg:grid-cols-5 gap-12 items-center">
+                            <div class="lg:col-span-3 reveal">
+                                <div
+                                    class="inline-flex items-center gap-3 mb-6"
+                                >
+                                    <span
+                                        class="w-8 h-px bg-[var(--accent)]"
+                                    ></span>
+                                    <span
+                                        class="text-xs font-bold tracking-[0.2em] uppercase text-[var(--accent)]"
+                                        >About the Author</span
+                                    >
+                                </div>
+                                <h2
+                                    class="font-display text-3xl md:text-5xl font-bold mb-6 leading-tight"
+                                >
+                                    Designer, Developer, Storyteller
+                                </h2>
+                                <p
+                                    class="text-lg text-[var(--fg-muted)] mb-6 leading-relaxed"
+                                >
+                                    I'm a creative developer based in the
+                                    Pacific Northwest, where I spend my days
+                                    crafting digital experiences at the
+                                    intersection of design and technology.
+                                </p>
+                                <p
+                                    class="text-lg text-[var(--fg-muted)] mb-8 leading-relaxed"
+                                >
+                                    This blog is my space to explore ideas,
+                                    document learnings, and share insights from
+                                    over a decade of building things for the
+                                    web.
+                                </p>
+                                <a
+                                    href="#"
+                                    class="link-underline text-[var(--accent)] font-bold text-sm tracking-wide"
+                                    >Read more about my work</a
+                                >
+                            </div>
+
+                            <div
+                                class="lg:col-span-2 relative reveal reveal-delay-1"
+                            >
+                                <div
+                                    class="glass-panel rounded-2xl overflow-hidden"
+                                >
+                                    <img
+                                        src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80"
+                                        alt="Author portrait"
+                                        class="w-full aspect-square object-cover"
+                                    />
+                                </div>
+                                <div
+                                    class="absolute -bottom-4 -right-4 glass-panel rounded-xl px-6 py-4 shadow-lg"
+                                >
+                                    <span
+                                        class="font-display text-3xl font-bold text-[var(--accent)]"
+                                        >10+</span
+                                    >
+                                    <span
+                                        class="block text-xs text-[var(--fg-muted)] tracking-wide"
+                                        >Years Experience</span
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Newsletter -->
+                <section id="newsletter" class="py-24">
+                    <div class="max-w-6xl mx-auto px-6">
+                        <div
+                            class="glass-panel rounded-3xl p-10 md:p-16 text-center relative overflow-hidden"
+                        >
+                            <div class="relative z-10">
+                                <div
+                                    class="inline-flex items-center gap-3 mb-6 reveal"
+                                >
+                                    <span
+                                        class="w-8 h-px bg-[var(--accent)]"
+                                    ></span>
+                                    <span
+                                        class="text-xs font-bold tracking-[0.2em] uppercase text-[var(--accent)]"
+                                        >Newsletter</span
+                                    >
+                                </div>
+                                <h2
+                                    class="font-display text-3xl md:text-5xl font-bold mb-6 reveal reveal-delay-1"
+                                >
+                                    Stay in the Loop
+                                </h2>
+                                <p
+                                    class="text-lg text-[var(--fg-muted)] mb-10 max-w-md mx-auto reveal reveal-delay-2"
+                                >
+                                    Weekly insights on design systems, creative
+                                    development, and the tools shaping our
+                                    industry.
+                                </p>
+
+                                <form
+                                    class="flex flex-col sm:flex-row gap-4 max-w-md mx-auto reveal reveal-delay-3"
+                                    id="newsletterForm"
+                                >
+                                    <input
+                                        type="email"
+                                        placeholder="Enter your email"
+                                        class="input-field flex-1"
+                                        required
+                                        aria-label="Email address"
+                                    />
+                                    <button
+                                        type="submit"
+                                        class="btn-primary whitespace-nowrap"
+                                    >
+                                        Subscribe
+                                    </button>
+                                </form>
+
+                                <p
+                                    class="text-sm text-[var(--fg-muted)] mt-6 reveal reveal-delay-4"
+                                >
+                                    Join
+                                    <span class="text-[var(--fg)] font-bold"
+                                        >4,280</span
+                                    >
+                                    subscribers
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Footer -->
+            <footer class="py-12 border-t border-[var(--border)]">
+                <div class="max-w-6xl mx-auto px-6">
+                    <div
+                        class="flex flex-col md:flex-row items-center justify-between gap-6"
+                    >
+                        <div
+                            class="flex flex-col md:flex-row items-center gap-4 md:gap-8"
+                        >
+                            <span class="font-display text-lg font-bold"
+                                >Margin Notes</span
+                            >
+                            <span class="text-sm text-[var(--fg-muted)]"
+                                >© 2024 All rights reserved</span
+                            >
+                        </div>
+
+                        <div class="flex items-center gap-5">
+                            <a
+                                href="#"
+                                class="text-[var(--fg-muted)] hover:text-[var(--accent)] transition-colors"
+                                aria-label="Twitter"
+                            >
+                                <svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+                                    />
+                                </svg>
+                            </a>
+                            <a
+                                href="#"
+                                class="text-[var(--fg-muted)] hover:text-[var(--accent)] transition-colors"
+                                aria-label="GitHub"
+                            >
+                                <svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"
+                                    />
+                                </svg>
+                            </a>
+                            <a
+                                href="#"
+                                class="text-[var(--fg-muted)] hover:text-[var(--accent)] transition-colors"
+                                aria-label="LinkedIn"
+                            >
+                                <svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
+                                    />
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+
+        <!-- Three.js -->
+        <script type="importmap">
+            {
+                "imports": {
+                    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+                }
+            }
+        </script>
+
+        <script type="module">
+            import * as THREE from "three";
+
+            // --- Three.js Network Animation ---
+            const canvas = document.getElementById("bg-canvas");
+
+            // Scene Setup
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(
+                75,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000,
+            );
+            camera.position.z = 50;
+
+            const renderer = new THREE.WebGLRenderer({
+                canvas: canvas,
+                alpha: true,
+                antialias: true,
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Particles
+            const particleCount = 80;
+            const positions = new Float32Array(particleCount * 3);
+            const velocities = [];
+
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 100;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 100;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 50;
+
+                velocities.push({
+                    x: (Math.random() - 0.5) * 0.02,
+                    y: (Math.random() - 0.5) * 0.02,
+                    z: (Math.random() - 0.5) * 0.01,
+                });
+            }
+
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute(
+                "position",
+                new THREE.BufferAttribute(positions, 3),
+            );
+
+            const material = new THREE.PointsMaterial({
+                color: 0xa65d3f, // Accent color
+                size: 0.5,
+                transparent: true,
+                opacity: 0.6,
+                sizeAttenuation: true,
+            });
+
+            const points = new THREE.Points(geometry, material);
+            scene.add(points);
+
+            // Lines
+            const lineMaterial = new THREE.LineBasicMaterial({
+                color: 0xa65d3f,
+                transparent: true,
+                opacity: 0.08,
+            });
+
+            const lineGeometry = new THREE.BufferGeometry();
+            const linePositions = new Float32Array(
+                particleCount * particleCount * 6,
+            ); // Max possible lines * 2 vertices * 3 coords
+            lineGeometry.setAttribute(
+                "position",
+                new THREE.BufferAttribute(linePositions, 3),
+            );
+            lineGeometry.setDrawRange(0, 0);
+
+            const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+            scene.add(lines);
+
+            // Animation Loop
+            function animate() {
+                requestAnimationFrame(animate);
+
+                const positionsAttr = points.geometry.attributes.position;
+                const posArray = positionsAttr.array;
+
+                // Move particles
+                for (let i = 0; i < particleCount; i++) {
+                    let x = posArray[i * 3];
+                    let y = posArray[i * 3 + 1];
+                    let z = posArray[i * 3 + 2];
+
+                    x += velocities[i].x;
+                    y += velocities[i].y;
+                    z += velocities[i].z;
+
+                    // Boundary checks
+                    if (x > 50 || x < -50) velocities[i].x *= -1;
+                    if (y > 50 || y < -50) velocities[i].y *= -1;
+                    if (z > 25 || z < -25) velocities[i].z *= -1;
+
+                    posArray[i * 3] = x;
+                    posArray[i * 3 + 1] = y;
+                    posArray[i * 3 + 2] = z;
+                }
+                positionsAttr.needsUpdate = true;
+
+                // Update lines (connections)
+                const linePositionsArray =
+                    lines.geometry.attributes.position.array;
+                let lineIndex = 0;
+                const maxDistance = 15;
+
+                for (let i = 0; i < particleCount; i++) {
+                    for (let j = i + 1; j < particleCount; j++) {
+                        const dx = posArray[i * 3] - posArray[j * 3];
+                        const dy = posArray[i * 3 + 1] - posArray[j * 3 + 1];
+                        const dz = posArray[i * 3 + 2] - posArray[j * 3 + 2];
+                        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+                        if (dist < maxDistance) {
+                            linePositionsArray[lineIndex++] = posArray[i * 3];
+                            linePositionsArray[lineIndex++] =
+                                posArray[i * 3 + 1];
+                            linePositionsArray[lineIndex++] =
+                                posArray[i * 3 + 2];
+
+                            linePositionsArray[lineIndex++] = posArray[j * 3];
+                            linePositionsArray[lineIndex++] =
+                                posArray[j * 3 + 1];
+                            linePositionsArray[lineIndex++] =
+                                posArray[j * 3 + 2];
+                        }
+                    }
+                }
+
+                lines.geometry.setDrawRange(0, lineIndex / 3);
+                lines.geometry.attributes.position.needsUpdate = true;
+
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Resize Handler
+            window.addEventListener("resize", () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // --- UI Logic ---
+
+            // Article Data
+            const articles = [
+                {
+                    id: 1,
+                    title: "Building Design Systems That Scale",
+                    excerpt:
+                        "A practical guide to creating maintainable component libraries that grow with your product.",
+                    category: "design",
+                    readTime: "8 min",
+                    date: "Dec 12, 2024",
+                    image: "https://images.unsplash.com/photo-1558655146-9f40138edfeb?w=800&q=80",
+                },
+                {
+                    id: 2,
+                    title: "The Art of Technical Typography",
+                    excerpt:
+                        "How to choose and implement typefaces that enhance readability and brand identity.",
+                    category: "typography",
+                    readTime: "6 min",
+                    date: "Dec 8, 2024",
+                    image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=800&q=80",
+                },
+                {
+                    id: 3,
+                    title: "Modern CSS Architecture",
+                    excerpt:
+                        "Exploring CSS layers, container queries, and the future of styling methodology.",
+                    category: "code",
+                    readTime: "10 min",
+                    date: "Dec 5, 2024",
+                    image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80",
+                },
+                {
+                    id: 4,
+                    title: "Creative Process Documentation",
+                    excerpt:
+                        "Why documenting your creative journey matters more than the final output.",
+                    category: "process",
+                    readTime: "5 min",
+                    date: "Nov 28, 2024",
+                    image: "https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&q=80",
+                },
+                {
+                    id: 5,
+                    title: "The Tools I Can't Live Without",
+                    excerpt:
+                        "A curated list of applications and services that power my daily workflow.",
+                    category: "process",
+                    readTime: "7 min",
+                    date: "Nov 22, 2024",
+                    image: "https://images.unsplash.com/photo-1611532736597-de2d4265fba3?w=800&q=80",
+                },
+                {
+                    id: 6,
+                    title: "Accessibility as a Design Principle",
+                    excerpt:
+                        "Making inclusive design decisions from the start of every project.",
+                    category: "design",
+                    readTime: "9 min",
+                    date: "Nov 18, 2024",
+                    image: "https://images.unsplash.com/photo-1573164713988-8665fc963095?w=800&q=80",
+                },
+            ];
+
+            // DOM Elements
+            const articlesGrid = document.getElementById("articlesGrid");
+            const categoryFilters = document.getElementById("categoryFilters");
+            const progressBar = document.getElementById("progressBar");
+            const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+            const mobileMenu = document.getElementById("mobileMenu");
+            const newsletterForm = document.getElementById("newsletterForm");
+            const loadMoreBtn = document.getElementById("loadMoreBtn");
+
+            // Render Articles
+            function renderArticles(filter = "all") {
+                const filtered =
+                    filter === "all"
+                        ? articles
+                        : articles.filter((a) => a.category === filter);
+
+                articlesGrid.innerHTML = filtered
+                    .map(
+                        (article, index) => `
+                <article class="article-card reveal reveal-delay-${Math.min(index + 1, 4)}"
+                         tabindex="0"
+                         role="button"
+                         aria-label="Read article: ${article.title}">
+                    <div class="image-wrapper">
+                        <img src="${article.image}" alt="${article.title}" class="w-full h-52 object-cover">
+                    </div>
+                    <div class="p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <span class="tag text-[10px]">${article.category}</span>
+                            <span class="text-xs text-[var(--fg-muted)]">${article.date}</span>
+                        </div>
+                        <h3 class="font-display text-lg font-bold mb-3 leading-snug">${article.title}</h3>
+                        <p class="text-sm text-[var(--fg-muted)] mb-5 leading-relaxed">${article.excerpt}</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-[var(--fg-muted)]">${article.readTime} read</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-[var(--accent)]">
+                                <path d="M5 12h14M12 5l7 7-7 7"/>
+                            </svg>
+                        </div>
+                    </div>
+                </article>
+            `,
+                    )
+                    .join("");
+
+                observeElements();
+            }
+
+            // Category Filtering
+            categoryFilters.addEventListener("click", (e) => {
+                if (e.target.classList.contains("tag")) {
+                    document
+                        .querySelectorAll("#categoryFilters .tag")
+                        .forEach((t) => t.classList.remove("active"));
+                    e.target.classList.add("active");
+                    renderArticles(e.target.dataset.category);
+                }
+            });
+
+            // Scroll Progress
+            window.addEventListener("scroll", () => {
+                const scrollTop = window.scrollY;
+                const docHeight =
+                    document.documentElement.scrollHeight - window.innerHeight;
+                const progress = Math.max(
+                    0,
+                    Math.min(1, scrollTop / docHeight),
+                );
+                progressBar.style.transform = `scaleX(${progress})`;
+            });
+
+            // Intersection Observer for Reveals
+            function observeElements() {
+                const observer = new IntersectionObserver(
+                    (entries) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add("visible");
+                            }
+                        });
+                    },
+                    { threshold: 0.1, rootMargin: "0px 0px -50px 0px" },
+                );
+
+                document
+                    .querySelectorAll(".reveal")
+                    .forEach((el) => observer.observe(el));
+            }
+
+            // Mobile Menu Toggle
+            mobileMenuBtn.addEventListener("click", () => {
+                mobileMenu.classList.toggle("hidden");
+            });
+
+            // Close mobile menu on link click
+            mobileMenu.querySelectorAll("a").forEach((link) => {
+                link.addEventListener("click", () => {
+                    mobileMenu.classList.add("hidden");
+                });
+            });
+
+            // Newsletter Form
+            newsletterForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const btn = newsletterForm.querySelector("button");
+                const originalText = btn.innerHTML;
+
+                btn.innerHTML = `Subscribing...`;
+                btn.disabled = true;
+
+                setTimeout(() => {
+                    btn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 6L9 17l-5-5"/>
+                    </svg>
+                    Subscribed!
+                `;
+
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                        newsletterForm.reset();
+                    }, 2000);
+                }, 1500);
+            });
+
+            // Load More (simulated)
+            loadMoreBtn.addEventListener("click", () => {
+                loadMoreBtn.innerHTML = `Loading...`;
+                loadMoreBtn.disabled = true;
+
+                setTimeout(() => {
+                    loadMoreBtn.innerHTML = `No More Articles`;
+                }, 1000);
+            });
+
+            // Initialize UI
+            renderArticles();
+            observeElements();
+        </script>
+    </body>
+</html>

@@ -1,0 +1,58 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.svelte-kit/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Testing
+coverage/
+
+# TypeScript
+*.tsbuildinfo
+
+# Svelte
+.svelte-kit/
+
+# Data directory (contains synced Strava data - should not be committed)
+src/data/
+/data/
+
+# Docs with secrets
+docs/qs.fact.ist/
+
+# Token files
+.tokens.json
+*.token
+
+# Temporary files
+tmp/
+temp/
+
+# Package manager locks (optional - uncomment if you don't want to commit them)
+# package-lock.json
+# pnpm-lock.yaml
+# yarn.lock

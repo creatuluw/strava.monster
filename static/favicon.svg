@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Background circle -->
+  <circle cx="50" cy="50" r="48" fill="#141414"/>
+
+  <!-- Strava logo inspired design - mountain peaks -->
+  <path d="M20 70 L35 45 L45 60 L55 35 L65 50 L75 30 L80 70 Z" fill="#FC4C02" stroke="#FC4C02" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- Inner detail -->
+  <path d="M35 45 L45 60" stroke="#141414" stroke-width="2" stroke-linecap="round"/>
+  <path d="M55 35 L65 50" stroke="#141414" stroke-width="2" stroke-linecap="round"/>
+</svg>
